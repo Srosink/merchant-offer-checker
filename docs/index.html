@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Offers here">
+<meta name="robots" content="noindex">
+<title>Offers here</title>
+<style>
+:root{--bg:#0a2540;--panel:#10304f;--line:#1f4a73;--ink:#fff;--mute:#a9c4dd;--sky:#8fd3ff;--pink:#ff5c8a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px 40px}
+h1{font-weight:300;font-size:40px;margin:0 0 4px}
+p{color:var(--mute);margin:4px 0 16px}
+ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+a.place{display:flex;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--ink);text-decoration:none;min-height:56px;align-items:center}
+a.place.has{border-color:var(--pink)}
+a.place b{font-size:19px}
+.tag{font-size:13px;color:var(--mute)}
+.has .tag{color:var(--pink);font-weight:600}
+button,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px}
+button.pri{background:var(--sky);color:#06213a;border-color:var(--sky);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.row>*{flex:1 1 140px}
+details{margin-top:28px;color:var(--mute)}
+summary{color:var(--ink);cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Offers here</h1>
+<p id="msg">Finding where you are…</p>
+<ul id="list"></ul>
+<div class="row"><button class="pri" id="again">Look again</button><button id="wider">Search wider</button></div>
+<div class="row"><input id="typed" placeholder="Or type a store name" aria-label="Store name"><button id="go">Open</button></div>
+<details>
+  <summary>Settings</summary>
+  <p>Tracker link (your Card offers page):</p>
+  <input id="tracker" style="width:100%" aria-label="Tracker link">
+  <p>Your location is only sent to OpenStreetMap to look up place names nearby. Nothing is saved anywhere except the tracker link on this phone.</p>
+</details>
+<script>
+{
+const DEFAULT_TRACKER="https://claude.ai/artifact/Huq5GVB9G156H9hPS3dxGT";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tracker=DEFAULT_TRACKER;try{tracker=localStorage.getItem("tracker")||DEFAULT_TRACKER}catch(e){}
+// Merchants with offers can be passed in from the tracker: ?m=starbucks,target
+const qs=new URLSearchParams(location.search);
+let merchants=[];
+try{ if(qs.get("m")){localStorage.setItem("merchants",qs.get("m"));history.replaceState(null,"",location.pathname)}
+  merchants=(localStorage.getItem("merchants")||"").split(",").filter(Boolean)}catch(e){}
+$("#tracker").value=tracker;
+$("#tracker").addEventListener("change",e=>{tracker=e.target.value.trim()||DEFAULT_TRACKER;try{localStorage.setItem("tracker",tracker)}catch(x){}});
+const norm=s=>String(s||"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]/g,"");
+const hasOffer=name=>{const a=norm(name);return merchants.some(m=>{const b=norm(m);return b&&(a.includes(b)||b.includes(a))})};
+const link=name=>tracker.split("#")[0]+"#"+String(name).replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function dist(a,b,c,d){const R=6371e3,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.round(Math.sqrt(x*x+y*y)*R)}
+
+let radius=75;
+async function lookup(lat,lon){
+  $("#msg").textContent="Looking up places near you…";
+  const q=`[out:json][timeout:15];(nwr(around:${radius},${lat},${lon})[name][~"^(amenity|shop|leisure|tourism)$"~"."];);out center 60;`;
+  let data;
+  try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});data=await r.json()}
+  catch(e){$("#msg").textContent="Couldn't reach the map service. Try again, or type the store name below.";return}
+  const seen=new Set();
+  const places=data.elements.map(e=>({name:e.tags.name,kind:e.tags.amenity||e.tags.shop||e.tags.leisure||e.tags.tourism||"",d:dist(lat,lon,e.lat??e.center?.lat,e.lon??e.center?.lon)}))
+    .filter(p=>p.name&&!seen.has(p.name)&&seen.add(p.name)&&!/^(parking|bench|waste_basket|bicycle_parking|atm|post_box|toilets|vending_machine)$/.test(p.kind))
+    .sort((a,b)=>(hasOffer(b.name)-hasOffer(a.name))||a.d-b.d).slice(0,20);
+  if(!places.length){$("#msg").textContent="No named places found right here. Tap Search wider, or type the store name.";$("#list").innerHTML="";return}
+  const withOffer=places.filter(p=>hasOffer(p.name));
+  $("#msg").textContent=withOffer.length?`${withOffer.length} place${withOffer.length>1?"s":""} near you ${withOffer.length>1?"have":"has"} an offer. Tap where you are.`:"Tap the place you're at to see its offers.";
+  $("#list").innerHTML=places.map(p=>`<li><a class="place ${hasOffer(p.name)?"has":""}" href="${esc(link(p.name))}"><b>${esc(p.name)}</b><span class="tag">${hasOffer(p.name)?"Offer":esc(p.kind.replace(/_/g," "))} · ${p.d} m</span></a></li>`).join("");
+}
+function locate(){
+  if(!navigator.geolocation){$("#msg").textContent="This browser can't share location. Type the store name below.";return}
+  $("#msg").textContent="Finding where you are…";
+  navigator.geolocation.getCurrentPosition(p=>lookup(p.coords.latitude,p.coords.longitude),
+    e=>{$("#msg").textContent=e.code===1?"Location is off for this page. In Settings > Privacy > Location Services > Safari Websites, choose While Using, then tap Look again.":"Couldn't get your location. Tap Look again."},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+$("#again").onclick=()=>{radius=75;locate()};
+$("#wider").onclick=()=>{radius=Math.min(radius*2,400);locate()};
+$("#go").onclick=()=>{const v=$("#typed").value.trim();if(v)location.href=link(v)};
+locate();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card offers</title>
+<meta name="claude:search" content="A private tracker for credit card merchant offers such as Amex Offers and Chase Offers. You paste offers copied from a bank's offers page, search them by store, see offers for the place you are at, mark them used, and expired ones are removed automatically. Dark blue board of offer cards with a search bar and an expiring-soon strip, like a personal deals wallet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--panel:#10304f;--line:#1f4a73;--ink:#fff;--mute:#a9c4dd;--sky:#8fd3ff;--pink:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding:12px 0 18px}
+h1{font-weight:300;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0}
+h2{font-size:18px;font-weight:600;margin:28px 0 10px;color:var(--sky)}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stat b{display:block;font-size:32px;font-weight:300;line-height:1}
+.stat span{color:var(--mute);font-size:14px}
+.stat.hot b{color:var(--pink)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=search],input[type=text],input[type=date],select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+#q{flex:1 1 240px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:8px 14px;cursor:pointer}
+button.pri{background:var(--sky);color:#06213a;border-color:var(--sky);font-weight:600}
+button.hot{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:36px;padding:4px 12px;border-radius:99px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--sky);color:#06213a;border-color:var(--sky)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card.soon{border-color:var(--pink)}
+.card.used{opacity:.55}
+.m{font-size:22px;font-weight:600;line-height:1.15}
+.d{font-size:17px;color:var(--sky)}
+.meta{font-size:14px;color:var(--mute)}
+.when{font-size:14px}
+.soon .when{color:var(--pink);font-weight:600}
+.acts{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+.acts button{flex:1;font-size:14px;min-height:40px}
+.empty{color:var(--mute);padding:18px;border:1px dashed var(--line);border-radius:14px}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(680px,94vw);padding:20px}
+dialog::backdrop{background:#000a}
+dialog textarea{width:100%;min-height:180px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 150px}
+.prev{max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.prev label{display:flex;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);align-items:start}
+.prev input{width:20px;height:20px;margin-top:3px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--sky);color:#06213a;padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:9}
+.note{color:var(--mute);font-size:14px}
+#here{background:var(--pink);color:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;font-size:18px}
+#here button{margin-top:8px;background:#fff;color:#0a2540;border-color:#fff}
+details{margin-top:30px;color:var(--mute)}
+summary{cursor:pointer;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Card offers</h1>
+  <div class="stats">
+    <div class="stat"><b id="sAct">0</b><span>active</span></div>
+    <div class="stat hot"><b id="sSoon">0</b><span>expire in 7 days</span></div>
+    <div class="stat"><b id="sUsed">0</b><span>used</span></div>
+  </div>
+</header>
+<div class="bar">
+  <input id="q" type="search" placeholder="Search a store, like Starbucks" aria-label="Search offers">
+  <button class="pri" id="bPaste">Paste offers</button>
+  <button id="bAdd">Add one</button>
+  <a id="bNear" hidden target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);color:var(--sky);text-decoration:none">Send store list to Offers here</a>
+</div>
+<div class="chips" id="banks"></div>
+<div id="here" hidden></div>
+<p class="note" id="status">Loading your offers…</p>
+<section id="secSoon"><h2>Expiring this week</h2><div class="grid" id="gSoon"></div></section>
+<section><h2>All active offers</h2><div class="grid" id="gAct"></div></section>
+<section><h2>Used</h2><div class="grid" id="gUsed"></div></section>
+<details>
+  <summary>How this works</summary>
+  <p>Once a week, add offers on each bank's site (the add-all button does this for you). Then copy the offers page, tap Paste offers here, and save. Offers past their expiry date are deleted automatically when you open this page. Nothing here stores bank logins.</p>
+</details>
+</main>
+
+<dialog id="dPaste">
+  <h2 style="margin-top:0">Paste offers</h2>
+  <p class="note">Paste what the add-all button copied, or select all text on a bank's offers page and paste it here.</p>
+  <div class="row">
+    <select id="pBank" aria-label="Bank"></select>
+    <input id="pCard" type="text" placeholder="Card name (optional)" aria-label="Card name">
+  </div>
+  <textarea id="pText" aria-label="Pasted offers"></textarea>
+  <p class="note" id="pMsg"></p>
+  <div class="prev" id="pPrev" hidden></div>
+  <div class="row">
+    <button id="pCancel">Cancel</button>
+    <button class="pri" id="pRead">Read offers</button>
+    <button class="hot" id="pSave" hidden>Save checked</button>
+  </div>
+</dialog>
+
+<dialog id="dAdd">
+  <h2 style="margin-top:0">Add an offer</h2>
+  <form id="fAdd">
+    <div class="row"><input name="merchant" type="text" placeholder="Store" required aria-label="Store"><input name="deal" type="text" placeholder="Deal, like Spend $50, get $10 back" required aria-label="Deal"></div>
+    <div class="row"><select name="bank" aria-label="Bank"></select><input name="card" type="text" placeholder="Card (optional)" aria-label="Card"></div>
+    <div class="row"><label class="note">Expires<br><input name="expires" type="date" aria-label="Expires"></label></div>
+    <div class="row"><button type="button" id="aCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const NEAR_URL="https://srosink.github.io/merchant-offer-checker/"; // GitHub Pages address of the Offers here page, see _ref/links.md
+const BANKS=["Amex","Chase","Citi","Bank of America","Wells Fargo","US Bank","Capital One","Other"];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let offers=[],col=null,filterBank="",ready=false;
+
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function daysLeft(e){if(!e)return null;const [y,m,d]=e.split("-").map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)}
+function toast(t){const el=$("#toast");el.textContent=t;el.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display="none",3000)}
+function key(o){return [o.bank,o.merchant,o.deal].map(s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim()).join("|")}
+function idFor(o){let h=0;for(const c of key(o))h=(h*31+c.charCodeAt(0))|0;return "o"+(h>>>0).toString(36)}
+
+const opts=BANKS.map(b=>`<option>${esc(b)}</option>`).join("");
+$("#pBank").innerHTML=`<option value="">Bank (from paste)</option>`+opts;
+document.querySelector("#fAdd [name=bank]").innerHTML=opts;
+
+function card(o){
+  const dl=daysLeft(o.expires);
+  const soon=o.status!=="used"&&dl!==null&&dl<=7;
+  const when=dl===null?"No expiry date":dl===0?"Expires today":dl===1?"Expires tomorrow":`Expires in ${dl} days (${o.expires})`;
+  return `<div class="card ${soon?"soon":""} ${o.status==="used"?"used":""}">
+    <div class="m">${esc(o.merchant)}</div>
+    <div class="d">${esc(o.deal)}</div>
+    <div class="meta">${esc(o.bank)}${o.card?" · "+esc(o.card):""}</div>
+    <div class="when">${esc(when)}</div>
+    <div class="acts">${o.status==="used"?`<button data-a="unuse" data-id="${esc(o.id)}">Not used</button>`:`<button data-a="use" data-id="${esc(o.id)}">Mark used</button>`}<button data-a="del" data-id="${esc(o.id)}">Delete</button></div>
+  </div>`;
+}
+let near="";
+const norm=s=>String(s||"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]/g,"");
+const firstWord=s=>norm(String(s||"").split(/[\s\-']+/)[0]);
+function atPlace(o){const a=norm(o.merchant),b=norm(near);if(!a||!b)return false;
+  return a.includes(b)||b.includes(a)||(firstWord(o.merchant).length>3&&firstWord(o.merchant)===firstWord(near))}
+function readHash(){const h=decodeURIComponent(location.hash.slice(1)).replace(/-/g," ").trim();near=h;if(h)$("#q").value="";render()}
+window.addEventListener("hashchange",readHash);
+function render(){
+  const q=$("#q").value.trim().toLowerCase();
+  const list=offers.filter(o=>(!filterBank||o.bank===filterBank)&&(near?atPlace(o):(!q||[o.merchant,o.deal,o.card,o.bank].join(" ").toLowerCase().includes(q))))
+    .sort((a,b)=>(a.expires||"9999").localeCompare(b.expires||"9999")||a.merchant.localeCompare(b.merchant));
+  const act=list.filter(o=>o.status!=="used"),used=list.filter(o=>o.status==="used");
+  const soon=act.filter(o=>{const d=daysLeft(o.expires);return d!==null&&d<=7});
+  $("#gSoon").innerHTML=soon.map(card).join("");$("#secSoon").hidden=!soon.length;
+  $("#gAct").innerHTML=act.map(card).join("")||`<div class="empty">${ready?(q?"No offers match that search.":"No offers yet. Tap Paste offers to add your first batch."):"Loading…"}</div>`;
+  $("#gUsed").innerHTML=used.map(card).join("")||`<div class="empty">Offers you mark as used show up here.</div>`;
+  const all=offers.filter(o=>o.status!=="used");
+  $("#sAct").textContent=all.length;$("#sUsed").textContent=offers.length-all.length;
+  $("#sSoon").textContent=all.filter(o=>{const d=daysLeft(o.expires);return d!==null&&d<=7}).length;
+  const nb=$("#bNear");if(NEAR_URL){const ms=[...new Set(offers.filter(o=>o.status!=="used").map(o=>o.merchant))].join(",");nb.href=NEAR_URL+"?m="+encodeURIComponent(ms);nb.hidden=!ms}
+  const hb=$("#here");hb.hidden=!near;
+  if(near){const n=act.length;hb.innerHTML=`<div>${n?`You're at <b>${esc(near)}</b>: ${n} offer${n>1?"s":""} to use.`:`No offers for <b>${esc(near)}</b>.`}</div><button id="clrNear">Show all offers</button>`}
+  const present=[...new Set(offers.map(o=>o.bank))];
+  $("#banks").innerHTML=["",...present].map(b=>`<button class="chip" aria-pressed="${b===filterBank}" data-bank="${esc(b)}">${esc(b||"All banks")}</button>`).join("");
+}
+$("#q").addEventListener("input",()=>{if(near){near="";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}render()});
+document.addEventListener("click",e=>{if(e.target.id==="clrNear"){near="";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){};render()}});
+$("#banks").addEventListener("click",e=>{const b=e.target.closest("[data-bank]");if(!b)return;filterBank=b.dataset.bank;render()});
+
+async function save(o){offers=offers.filter(x=>x.id!==o.id).concat(o);render();if(col)try{await col.doc(o.id).set(o)}catch(e){toast("Could not save, try again")}}
+async function remove(id){offers=offers.filter(x=>x.id!==id);render();if(col)try{await col.doc(id).delete()}catch(e){toast("Could not delete")}}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const o=offers.find(x=>x.id===b.dataset.id);if(!o)return;
+  if(b.dataset.a==="use")save({...o,status:"used",usedOn:todayStr()});
+  if(b.dataset.a==="unuse")save({...o,status:"added"});
+  if(b.dataset.a==="del")remove(o.id);
+});
+
+// Add one
+$("#bAdd").onclick=()=>$("#dAdd").showModal();
+$("#aCancel").onclick=()=>$("#dAdd").close();
+$("#fAdd").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target);
+  const o={merchant:f.get("merchant").trim(),deal:f.get("deal").trim(),bank:f.get("bank"),card:f.get("card").trim(),expires:f.get("expires")||"",status:"added",addedOn:todayStr()};
+  o.id=idFor(o);save(o);e.target.reset();$("#dAdd").close();toast("Saved")});
+
+// Paste
+let parsed=[];
+$("#bPaste").onclick=()=>{$("#pText").value="";$("#pPrev").hidden=true;$("#pSave").hidden=true;$("#pMsg").textContent="";$("#dPaste").showModal()};
+$("#pCancel").onclick=()=>$("#dPaste").close();
+function normDate(s){if(!s)return"";s=String(s).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return `${y}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`}return""}
+function clean(arr){const bank=$("#pBank").value,cardName=$("#pCard").value.trim();
+  return (Array.isArray(arr)?arr:[]).filter(x=>x&&x.merchant&&x.deal).map(x=>{const o={merchant:String(x.merchant).trim(),deal:String(x.deal).trim(),bank:bank||(BANKS.includes(x.bank)?x.bank:(x.bank?String(x.bank):"Other")),card:cardName||String(x.card||""),expires:normDate(x.expires),status:"added",addedOn:todayStr()};o.id=idFor(o);return o})}
+$("#pRead").onclick=async()=>{
+  const t=$("#pText").value.trim();if(!t){$("#pMsg").textContent="Paste something first.";return}
+  let arr=null;try{const j=JSON.parse(t);arr=Array.isArray(j)?j:j.offers}catch(e){}
+  if(!arr){
+    const sample=await claude.use("sample");
+    if(!sample){$("#pMsg").textContent="Reading free text isn't available right now. Use the add-all button's copy, or Add one.";return}
+    $("#pMsg").textContent="Reading offers…";$("#pRead").disabled=true;
+    try{
+      arr=await sample.json(`Today is ${todayStr()}. Below is text copied from a credit card bank's merchant offers page${$("#pBank").value?" ("+$("#pBank").value+")":""}. Extract every merchant offer. Return only a JSON array of objects with keys: merchant (store name), deal (short, like "Spend $50, get $10 back" or "10% back, up to $15"), expires (YYYY-MM-DD, or "" if not shown; turn "expires in 5 days" into a date), bank (one of ${BANKS.join(", ")}, or "" if unknown), card (card name if shown, else ""). Ignore navigation text and ads.\n\nTEXT:\n${t.slice(0,30000)}`,{modelTier:"quick"});
+      if(!Array.isArray(arr))arr=arr?.offers||[];
+    }catch(e){$("#pMsg").textContent=e?.code==="rate_limited"?"Too many reads, wait a minute.":"Couldn't read that text.";$("#pRead").disabled=false;return}
+    $("#pRead").disabled=false;
+  }
+  parsed=clean(arr);const have=new Set(offers.map(o=>o.id));
+  if(!parsed.length){$("#pMsg").textContent="No offers found in that text.";return}
+  $("#pMsg").textContent=`Found ${parsed.length} offers. Uncheck any you don't want.`;
+  $("#pPrev").innerHTML=parsed.map((o,i)=>`<label><input type="checkbox" data-i="${i}" ${have.has(o.id)?"":"checked"}><span><b>${esc(o.merchant)}</b> · ${esc(o.deal)}<br><span class="note">${esc(o.bank)}${o.card?" · "+esc(o.card):""} · ${esc(o.expires||"no date")}${have.has(o.id)?" · already saved":""}</span></span></label>`).join("");
+  $("#pPrev").hidden=false;$("#pSave").hidden=false;
+};
+$("#pSave").onclick=async()=>{
+  const pick=[...document.querySelectorAll("#pPrev input:checked")].map(i=>parsed[+i.dataset.i]);
+  $("#dPaste").close();for(const o of pick)await save(o);toast(`Saved ${pick.length} offers`)};
+
+// Load
+(async()=>{
+  const timer=setTimeout(()=>{if(!ready)$("#status").textContent="Still loading. Check your connection."},10000);
+  const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+  if(!db||!user){clearTimeout(timer);$("#status").textContent="Sign in to claude.ai to save offers.";ready=true;render();return}
+  const id=await user.id();col=db.collection("data/users/"+id);
+  col.onSnapshot(async snap=>{
+    clearTimeout(timer);ready=true;
+    offers=snap.docs.map(d=>({...d.data(),id:d.id}));
+    $("#status").textContent="";render();
+    if(!snap.metadata?.fromCache){
+      const t=todayStr(),old=offers.filter(o=>o.expires&&o.expires<t);
+      for(const o of old)try{await col.doc(o.id).delete()}catch(e){}
+      if(old.length)toast(`Removed ${old.length} expired offer${old.length>1?"s":""}`);
+    }
+  },()=>{clearTimeout(timer);$("#status").textContent="Couldn't load offers. Reopen the page to retry.";});
+})();
+readHash();
+}
+</script>
+</body>
+</html>
