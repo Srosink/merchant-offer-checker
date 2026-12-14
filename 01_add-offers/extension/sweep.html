@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Card offers helper</title>
+<style>
+body{margin:0;background:#0a2540;color:#fff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 60px}
+h1{font-weight:300;font-size:40px;margin:0 0 6px}
+p{color:#a9c4dd}
+table{width:100%;border-collapse:collapse;margin:16px 0}
+td,th{text-align:left;padding:10px 8px;border-bottom:1px solid #1f4a73;vertical-align:top}
+th{color:#8fd3ff;font-weight:600;font-size:14px}
+input[type=text]{width:100%;background:#10304f;color:#fff;border:1px solid #1f4a73;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}
+button{font:inherit;min-height:44px;border-radius:10px;border:1px solid #1f4a73;background:#10304f;color:#fff;padding:8px 16px;cursor:pointer;margin:4px 8px 4px 0}
+button.pri{background:#8fd3ff;color:#06213a;border-color:#8fd3ff;font-weight:600}
+button.hot{background:#ff5c8a;border-color:#ff5c8a;font-weight:600}
+.res{font-size:14px;color:#a9c4dd}.ok{color:#8fd3ff}.bad{color:#ff5c8a}
+a{color:#8fd3ff}
+</style></head>
+<body><main>
+<h1>Card offers helper</h1>
+<p>Sign in to your banks in this Chrome first. Start opens each offers page in a new window, adds every offer slowly, and saves the page text. Your passwords are never read or stored.</p>
+<table><thead><tr><th>Run</th><th>Bank</th><th>Offers page</th><th>Last result</th></tr></thead><tbody id="rows"></tbody></table>
+<label><input type="checkbox" id="amexAnyway"> Run Amex even if it ran in the last 6 days</label>
+<div style="margin-top:14px">
+  <button class="pri" id="start">Start</button>
+  <button class="hot" id="copy" disabled>Copy all for tracker</button>
+  <a id="tracker" target="_blank" rel="noopener">Open tracker</a>
+</div>
+<p id="status"></p>
+<script type="module" src="sweep.js"></script>
+</main></body></html>

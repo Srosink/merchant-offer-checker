@@ -11,4 +11,4 @@ Status line: untested on live bank pages as of 2026-12-14. Update a row after th
 | Wells Fargo | Wells Fargo Deals | "Activate" | no |
 | US Bank | Real-Time Deals | "Add", "Add offer" | no |
 
-The matching rules themselves live in `01_add-offers/add-all-offers.js` (`ADD` and `NOT`).
+Offers page addresses live in `01_add-offers/extension/banks.js` (unverified as of 2026-12-14; the owner can override per bank from the popup). The matching rules live in `01_add-offers/extension/adder.js` and `01_add-offers/add-all-offers.js` (`ADD` and `NOT`).

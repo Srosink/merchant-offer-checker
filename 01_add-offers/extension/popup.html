@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+body{margin:0;width:280px;background:#0a2540;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:14px}
+h1{font-size:18px;font-weight:600;margin:0 0 10px}
+button,select{display:block;width:100%;font:inherit;min-height:38px;border-radius:8px;border:1px solid #1f4a73;background:#10304f;color:#fff;margin:6px 0;cursor:pointer}
+button.pri{background:#8fd3ff;color:#06213a;border-color:#8fd3ff;font-weight:600}
+p{color:#a9c4dd;margin:6px 0}
+</style></head>
+<body>
+<h1>Card offers helper</h1>
+<button class="pri" id="sweep">Weekly run: all banks</button>
+<button id="here">Add all on this tab</button>
+<p>Wrong page for a bank? Open the right one, then:</p>
+<select id="bank"></select>
+<button id="save">Save this tab as its offers page</button>
+<p id="msg"></p>
+<script type="module" src="popup.js"></script>
+</body></html>

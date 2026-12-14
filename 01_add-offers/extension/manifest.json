@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Card offers helper",
+  "version": "1.0.0",
+  "description": "Adds every card-linked offer on your bank's offers pages and copies them for your Card offers tracker. Never sees your passwords.",
+  "permissions": ["storage", "scripting", "tabs", "alarms", "notifications"],
+  "host_permissions": [
+    "https://*.americanexpress.com/*",
+    "https://*.chase.com/*",
+    "https://*.citi.com/*",
+    "https://*.bankofamerica.com/*",
+    "https://*.wellsfargo.com/*",
+    "https://*.usbank.com/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Card offers helper" },
+  "options_page": "sweep.html",
+  "icons": { "128": "icon128.png" }
+}

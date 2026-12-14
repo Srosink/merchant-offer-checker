@@ -88,7 +88,7 @@ summary{cursor:pointer;color:var(--ink)}
 
 <dialog id="dPaste">
   <h2 style="margin-top:0">Paste offers</h2>
-  <p class="note">Paste what the add-all button copied, or select all text on a bank's offers page and paste it here.</p>
+  <p class="note">Paste what the Chrome extension copied (all banks at once, leave Bank as is), or select all text on one bank's offers page.</p>
   <div class="row">
     <select id="pBank" aria-label="Bank"></select>
     <input id="pCard" type="text" placeholder="Card name (optional)" aria-label="Card name">
@@ -201,12 +201,21 @@ $("#pRead").onclick=async()=>{
   let arr=null;try{const j=JSON.parse(t);arr=Array.isArray(j)?j:j.offers}catch(e){}
   if(!arr){
     const sample=await claude.use("sample");
-    if(!sample){$("#pMsg").textContent="Reading free text isn't available right now. Use the add-all button's copy, or Add one.";return}
-    $("#pMsg").textContent="Reading offers…";$("#pRead").disabled=true;
-    try{
-      arr=await sample.json(`Today is ${todayStr()}. Below is text copied from a credit card bank's merchant offers page${$("#pBank").value?" ("+$("#pBank").value+")":""}. Extract every merchant offer. Return only a JSON array of objects with keys: merchant (store name), deal (short, like "Spend $50, get $10 back" or "10% back, up to $15"), expires (YYYY-MM-DD, or "" if not shown; turn "expires in 5 days" into a date), bank (one of ${BANKS.join(", ")}, or "" if unknown), card (card name if shown, else ""). Ignore navigation text and ads.\n\nTEXT:\n${t.slice(0,30000)}`,{modelTier:"quick"});
-      if(!Array.isArray(arr))arr=arr?.offers||[];
-    }catch(e){$("#pMsg").textContent=e?.code==="rate_limited"?"Too many reads, wait a minute.":"Couldn't read that text.";$("#pRead").disabled=false;return}
+    if(!sample){$("#pMsg").textContent="Reading free text isn't available right now. Use Add one instead.";return}
+    // Split a combined paste from the extension ("### BANK: Name") into one chunk per bank, max 30,000 characters each.
+    const parts=[];
+    const secs=t.includes("### BANK:")?t.split(/^### BANK:\s*/m).filter(x=>x.trim()).map(x=>{const nl=x.indexOf("\n");return{bank:x.slice(0,nl).trim(),text:x.slice(nl+1)}}):[{bank:$("#pBank").value,text:t}];
+    for(const sec of secs)for(let i=0;i<sec.text.length;i+=30000)parts.push({bank:sec.bank,text:sec.text.slice(i,i+30000)});
+    $("#pRead").disabled=true;arr=[];
+    for(const [n,part] of parts.entries()){
+      $("#pMsg").textContent=`Reading offers${parts.length>1?` (part ${n+1} of ${parts.length}, ${part.bank||"bank"})`:""}…`;
+      try{
+        let got=await sample.json(`Today is ${todayStr()}. Below is text copied from a credit card bank's merchant offers page${part.bank?" ("+part.bank+")":""}. Extract every merchant offer. Return only a JSON array of objects with keys: merchant (store name), deal (short, like "Spend $50, get $10 back" or "10% back, up to $15"), expires (YYYY-MM-DD, or "" if not shown; turn "expires in 5 days" into a date), bank (one of ${BANKS.join(", ")}, or "" if unknown), card (card name if shown, else ""). Ignore navigation text and ads.\n\nTEXT:\n${part.text}`,{modelTier:"quick"});
+        if(!Array.isArray(got))got=got?.offers||[];
+        if(part.bank&&BANKS.includes(part.bank))got=got.map(o=>({...o,bank:part.bank}));
+        arr.push(...got);
+      }catch(e){$("#pMsg").textContent=e?.code==="rate_limited"?"Too many reads, wait a minute and try again.":"Couldn't read part of that text.";if(e?.code==="rate_limited"||e?.code==="not_granted")break}
+    }
     $("#pRead").disabled=false;
   }
   parsed=clean(arr);const have=new Set(offers.map(o=>o.id));
